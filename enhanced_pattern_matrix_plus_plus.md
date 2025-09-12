@@ -6,6 +6,10 @@ Unlike static pattern recognition tools, PMatrix++ continuously learns from hist
 
 ![screenshot](enhanced_pattern_matrix_plus_plus_screenshot.png)
 
+## Disclaimer
+
+This indicator is provided for educational purposes only and should not be considered financial advice. Trading involves significant risk, and it is possible to lose more than your initial investment. Always conduct your own research and consider consulting with a financial adviser before making trading decisions. The author is not responsible for any losses incurred through the use of this indicator or any related strategies.
+
 ## Usage
 
 - Copy into a new script in TradingView's Pine Script editor.
