@@ -65,8 +65,8 @@ volume_weight = input.float(0.25, "Volume Pattern Weight", minval=0.1, maxval=0.
 lookback_n = input.int(30, "Regime bands lookback", minval=5, step=1, tooltip = "How many bars of data to use to calculate regime bands", group = 'Additional Settings')
 
 // === Style
-pos_col = input.color(color.rgb(175, 255, 105, 0), title="Positive Colour", group="Style", inline="Style")
-neg_col = input.color(color.rgb(255, 71, 80, 0), title="Negative Colour",group="Style", inline="Style")
+pos_col = input.color(color.rgb(96, 195, 10, 10), title="Positive Colour", group="Style", inline="Style")
+neg_col = input.color(color.rgb(240, 46, 56, 12), title="Negative Colour",group="Style", inline="Style")
 
 // === Dictionaries
 var Y = array.new<float>()
