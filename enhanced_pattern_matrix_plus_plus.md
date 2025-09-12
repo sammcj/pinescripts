@@ -156,3 +156,7 @@ The indicator employs several advanced techniques:
 - **Normalisation techniques** for cross-timeframe consistency
 - **Box rendering** for historical prediction and pattern visualisation
 - **Conditional execution** to optimise performance with bar state checks
+
+## Credits
+
+- Forked from https://www.tradingview.com/script/ayYqzK8u-AiTrend-Pattern-Matrix-for-kNN-Forecasting-AiBitcoinTrend/ , Enhanced with Volume Integration, Pattern Success Tracking, Dynamic Time Horizon, Historical Prediction Tracking, Improved Distance Metrics and more.
