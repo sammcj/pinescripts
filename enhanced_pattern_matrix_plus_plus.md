@@ -6,6 +6,13 @@ Unlike static pattern recognition tools, PMatrix++ continuously learns from hist
 
 ![screenshot](enhanced_pattern_matrix_plus_plus_screenshot.png)
 
+## Usage
+
+- Copy into a new script in TradingView's Pine Script editor.
+- Adjust the parameters to suit your trading style and the specific market conditions (you can do this on the charge in the indicator settings).
+
+Note: When the script loads it will take 20-45 seconds to initialise as it builds the pattern dictionary. This is normal, it is chonky.
+
 ## Key Features
 
 ### 🧠 Enhanced kNN Pattern Matching
