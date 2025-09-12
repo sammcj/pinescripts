@@ -1,14 +1,18 @@
 # ml-rsi.pine README
 
-Introducing the Machine Learning RSI with KNN Adaptation - a cutting-edge momentum indicator that blends the classic Relative Strength Index (RSI) with machine learning principles. By leveraging K-Nearest Neighbors (KNN), this indicator aims at identifying historical patterns that resemble current market behaviours and uses this context to refine RSI readings with enhanced sensitivity and responsiveness.
+Introducing the Machine Learning RSI with KNN Adaptation - a cutting-edge momentum indicator that blends the classic Relative Strength Index (RSI) with machine learning principles. By leveraging K-Nearest Neighbours (KNN), this indicator aims at identifying historical patterns that resemble current market behaviours and uses this context to refine RSI readings with enhanced sensitivity and responsiveness.
 
 Unlike traditional RSI models, which treat every market environment the same, this version adapts in real-time based on how similar past conditions evolved, offering an analytical edge without relying on predictive assumptions.
+
+## Disclaimer
+
+This indicator is provided for educational purposes only and should not be considered financial advice. Trading involves significant risk, and it is possible to lose more than your initial investment. Always conduct your own research and consider consulting with a financial adviser before making trading decisions. The author is not responsible for any losses incurred through the use of this indicator or any related strategies.
 
 ## Key Features
 
 ### 🔁 KNN-Based RSI Refinement
 
-This indicator uses a machine learning algorithm (K-Nearest Neighbors) to compare current RSI and price action characteristics to similar historical conditions. The resulting RSI is weighted accordingly, producing a dynamically adjusted value that reflects historical context.
+This indicator uses a machine learning algorithm (K-Nearest Neighbours) to compare current RSI and price action characteristics to similar historical conditions. The resulting RSI is weighted accordingly, producing a dynamically adjusted value that reflects historical context.
 
 ### 📈 Multi-Feature Similarity Analysis
 

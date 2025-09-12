@@ -6,6 +6,10 @@ Mitigated order blocks are automatically hidden from the chart, also allowing us
 
 Additionally, users can be alerted for the creation and mitigation of bullish/bearish order blocks.
 
+## Disclaimer
+
+This indicator is provided for educational purposes only and should not be considered financial advice. Trading involves significant risk, and it is possible to lose more than your initial investment. Always conduct your own research and consider consulting with a financial adviser before making trading decisions. The author is not responsible for any losses incurred through the use of this indicator or any related strategies.
+
 ## Settings
 
 - Volume Pivot Length: Lookback of the pivot function used to detect volume peaks, lower values will detect order blocks more frequently.
