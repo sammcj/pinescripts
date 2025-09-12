@@ -1,10 +1,10 @@
 // This work is licensed under a Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0) https://creativecommons.org/licenses/by-nc-sa/4.0/
 // © aibitcointrend
 // Forked from https://www.tradingview.com/script/ayYqzK8u-AiTrend-Pattern-Matrix-for-kNN-Forecasting-AiBitcoinTrend/
-// Enhanced with Volume Integration, Pattern Success Tracking, Dynamic Time Horizon, and Improved Distance Metric by smcleod
+// Enhanced with Volume Integration, Pattern Success Tracking, Dynamic Time Horizon, Historical Prediction Tracking and Improved Distance Metric by smcleod
 
 //@version=6
-indicator("PMatrix++ for kNN Forecasting - Sam's Fork", shorttitle = "PMatrix++", overlay = true)
+indicator("PMatrix++ for kNN Forecasting with Historical Predictions - Sam's Fork", shorttitle = "PMatrix++", overlay = true)
 
 // === Parameters, variables, constants and definitions
 //@enum     Defines various dictionary input types
@@ -29,7 +29,7 @@ enum knn_weighting
 // === General Settings
 src = input.source(close, "Primary prediction target", tooltip = 'Primary prediction target', group = 'General settings')
 N   = input.int(20, "Pattern length", minval=4, step=1, tooltip = "How many bars of data to use to construct patterns", group = 'General Settings')
-ND  = input.int(20, "Dictionary size", minval=5, maxval=100, step=1, tooltip = "Number of patterns to store for matching (reduced for performance)", group = 'General Settings')
+ND  = input.int(50, "Dictionary size", minval=5, maxval=100, step=1, tooltip = "Number of patterns to store for matching (reduce for more performance, less accuracy)", group = 'General Settings')
 NY  = input.int(2, "Base Prediction horizon", minval=1, maxval=100, step=1, tooltip = "The base horizon (in bars) of the prediction. Will be adjusted if Dynamic Time Horizon is enabled", group = 'General Settings')
 ema_n = input.int(14, "Smoothing lookback", minval=2, step=1, tooltip = "How many bars of data to use to smooth prediction target", group = 'General Settings')
 
@@ -38,6 +38,13 @@ enable_volume = input.bool(true, "Enable Volume Integration", tooltip = "Include
 enable_success_tracking = input.bool(true, "Enable Pattern Success Tracking", tooltip = "Track and weight patterns based on their historical success rate", group = 'Enhancement Features')
 enable_dynamic_horizon = input.bool(true, "Enable Dynamic Time Horizon", tooltip = "Adjust prediction horizon based on current volatility", group = 'Enhancement Features')
 enable_improved_distance = input.bool(true, "Enable Improved Distance Metric", tooltip = "Use correlation-based distance metric instead of simple Euclidean", group = 'Enhancement Features')
+enable_historical_predictions = input.bool(true, "Show Historical Predictions", tooltip = "Keep past predictions visible on the chart to compare with actual price movement", group = 'Enhancement Features')
+
+// === Historical Predictions Settings
+max_historical_predictions = input.int(50, "Max Historical Predictions", minval=10, maxval=400, step=10, tooltip = "Maximum number of historical predictions to keep on chart", group = 'Historical Predictions')
+historical_prediction_color = input.color(color.new(#900190, 72), "Historical Prediction Colour", tooltip = "Colour for historical prediction boxes", group = 'Historical Predictions')
+historical_predictions_filled = input.bool(true, "Fill Historical Predictions", tooltip = "Fill historical prediction boxes with colour or show outline only", group = 'Historical Predictions')
+historical_prediction_height_mult = input.float(0.4, "Historical Prediction Height", minval=0.1, maxval=2.0, step=0.1, tooltip = "Height of historical prediction boxes as multiplier of ATR", group = 'Historical Predictions')
 
 // === kNN Settings
 n_neighbors = input.int(3, "# of neighbors", minval=1, maxval=32, step=1, tooltip = "How many nearest neighbors to consider", group = 'kNN')
@@ -79,6 +86,12 @@ var pattern_predictions = array.new<float>()  // Store predictions for later eva
 var pattern_indices = array.new<int>()    // Store which pattern was used
 var pattern_bar_indices = array.new<int>()  // Store when pattern was used
 
+// === Historical Predictions Storage
+var historical_prediction_boxes = array.new<box>()  // Store historical prediction boxes
+
+// === Pattern Visualization Storage
+var pattern_boxes = array.new<box>()  // Store pattern visualization boxes
+
 // === Variables and constants
 y_src = ta.ema(src, ema_n)
 N_total = NY + N
@@ -112,6 +125,27 @@ var line reg_ll = line(na)
 var line reg_lm = line(na)
 
 // === Functions
+
+// Function to store historical predictions as boxes
+store_historical_prediction(start_bar, end_bar, prediction_value, current_atr) =>
+    if enable_historical_predictions
+        // Calculate box height based on ATR
+        box_height = current_atr * historical_prediction_height_mult
+
+        // Make box width 1/6 of the original span
+        box_width = math.max(1, (end_bar - start_bar) / 6)
+        actual_end_bar = start_bar + int(box_width)
+
+        // Create a box for the historical prediction
+        pred_box = box.new(left=start_bar, top=prediction_value + box_height/2, right=actual_end_bar, bottom=prediction_value - box_height/2, border_color=historical_prediction_color, border_style=line.style_solid, border_width=1, bgcolor=historical_predictions_filled ? historical_prediction_color : na)
+
+        // Add to array
+        array.push(historical_prediction_boxes, pred_box)
+
+        // Remove oldest predictions if we exceed the maximum
+        if array.size(historical_prediction_boxes) > max_historical_predictions
+            old_box = array.shift(historical_prediction_boxes)
+            box.delete(old_box)
 
 // Calculate Dynamic Time Horizon (now uses pre-calculated volatility_percentile)
 calculate_dynamic_horizon(vol_rank) =>
@@ -394,8 +428,16 @@ x_vol_delta_dummy = update_dictionary(D6, dict_input.volume_delta, vol_ma)
 // Calculate dynamic horizon on every bar
 NY_dynamic := calculate_dynamic_horizon(volatility_percentile)
 
+// Store previous prediction for historical tracking
+var float prev_Y_hat_line = na
+var int prev_prediction_bar = na
+
 // Main execution on bar confirmation
 if barstate.isconfirmed and bar_index > N_total and D.rows() >= 2  // Need at least 2 patterns to compare
+
+    // Store historical prediction from previous bar if we have one
+    if not na(prev_Y_hat_line) and not na(prev_prediction_bar) and enable_historical_predictions
+        store_historical_prediction(prev_prediction_bar, bar_index + NY_dynamic, prev_Y_hat_line, atr_bands)
 
     // Check and evaluate previous predictions
     if enable_success_tracking and pattern_predictions.size() > 0
@@ -457,6 +499,10 @@ if barstate.isconfirmed and bar_index > N_total and D.rows() >= 2  // Need at le
     nearest_neighbor := nearest
     Y_hat_line := y_src + (y_src*(math.exp(avg)-1))
 
+    // Store for historical tracking
+    prev_Y_hat_line := Y_hat_line
+    prev_prediction_bar := bar_index
+
 // Calculate EMA on every bar to avoid linter warning
 Y_hat_ema = ta.ema(nz(Y_hat, 0), prediction_filter_n)
 
@@ -499,16 +545,17 @@ if n_bars == 1
 
 // Pattern visualisation
 if barstate.islast and not na(nearest_neighbor) and nearest_neighbor >= 0
-    // delete all previous lines and boxes
+    // Delete all previous pattern boxes
+    if array.size(pattern_boxes) > 0
+        for i = 0 to array.size(pattern_boxes) - 1
+            box.delete(array.get(pattern_boxes, i))
+        array.clear(pattern_boxes)
+
+    // Delete all lines
     all_lines = line.all.copy()
     if all_lines.size() > 0
         for i = 0 to all_lines.size()-1
             line.delete(array.get(all_lines, i))
-
-    all_boxes = box.all.copy()
-    if all_boxes.size() > 0
-        for i = 0 to all_boxes.size()-1
-            box.delete(array.get(all_boxes, i))
 
     // Ensure we have enough patterns to visualise
     if H.rows() > 5 and L.rows() > 5
@@ -565,7 +612,8 @@ if barstate.islast and not na(nearest_neighbor) and nearest_neighbor >= 0
                     float bar_high = (pattern_high.get(i)/pattern_high.get(0))*high
                     float bar_low = (pattern_low.get(i)/pattern_low.get(0))*low
 
-                    box.new(bar_index + (i-1), bar_high, bar_index + i, bar_low, border_style=line.style_dashed, bgcolor=na, border_color=box_color)
+                    pattern_box = box.new(bar_index + (i-1), bar_high, bar_index + i, bar_low, border_style=line.style_dashed, bgcolor=na, border_color=box_color)
+                    array.push(pattern_boxes, pattern_box)
 
 // === Plotting
 plot_l = plot(l_min, color = neg_col, style = plot.style_linebr, title="Min")
@@ -586,21 +634,3 @@ if enable_success_tracking and nearest_neighbor < pattern_success.size()
         pred_color := Y_hat_smooth >= 0 ? color.new(pos_col, transparency) : color.new(neg_col, transparency)
 
 plot(Y_hat_line, title="Predicted value of the primary target", color=pred_color, linewidth=2)
-
-// Display feature status
-var table feature_table = table.new(position.top_right, 2, 5, bgcolor=color.new(color.black, 90))
-if barstate.islast
-    table.cell(feature_table, 0, 0, "Feature", text_color=color.white, text_size=size.small)
-    table.cell(feature_table, 1, 0, "Status", text_color=color.white, text_size=size.small)
-
-    table.cell(feature_table, 0, 1, "Volume", text_color=color.gray, text_size=size.tiny)
-    table.cell(feature_table, 1, 1, enable_volume ? "✓" : "✗", text_color=enable_volume ? color.green : color.red, text_size=size.tiny)
-
-    table.cell(feature_table, 0, 2, "Success Track", text_color=color.gray, text_size=size.tiny)
-    table.cell(feature_table, 1, 2, enable_success_tracking ? "✓" : "✗", text_color=enable_success_tracking ? color.green : color.red, text_size=size.tiny)
-
-    table.cell(feature_table, 0, 3, "Dynamic Horizon", text_color=color.gray, text_size=size.tiny)
-    table.cell(feature_table, 1, 3, enable_dynamic_horizon ? ("✓ (" + str.tostring(NY_dynamic) + ")") : "✗", text_color=enable_dynamic_horizon ? color.green : color.red, text_size=size.tiny)
-
-    table.cell(feature_table, 0, 4, "Improved Dist", text_color=color.gray, text_size=size.tiny)
-    table.cell(feature_table, 1, 4, enable_improved_distance ? "✓" : "✗", text_color=enable_improved_distance ? color.green : color.red, text_size=size.tiny)
