@@ -17,7 +17,7 @@ Additionally, users can be alerted for the creation and mitigation of bullish/be
 
 ## Usage
 
-It is common for more significant market participants to execute orders incrementally in order to avoid overwhelming the market and cause significant price movements. This practice allows the orders to be executed more efficiently and effectively, reducing the impact on the market and minimizing the potential for price volatility.
+It is common for more significant market participants to execute orders incrementally in order to avoid overwhelming the market and cause significant price movements. This practice allows the orders to be executed more efficiently and effectively, reducing the impact on the market and minimising the potential for price volatility.
 
 Order blocks are price areas where these orders are executed incrementally and are commonly used as areas of support/resistance for traders.
 

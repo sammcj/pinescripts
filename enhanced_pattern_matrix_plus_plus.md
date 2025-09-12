@@ -1,8 +1,10 @@
 # PMatrix++ for kNN Forecasting README
 
-An advanced pattern recognition indicator that leverages k-Nearest Neighbors (kNN) machine learning to forecast price movements by analysing historical price patterns. This enhanced version extends the original Pattern Matrix with volume integration, pattern success tracking, dynamic time horizons, and improved distance metrics to deliver more accurate and adaptive predictions.
+An advanced pattern recognition indicator that leverages k-Nearest Neighbours (kNN) machine learning to forecast price movements by analysing historical price patterns. This enhanced version extends the original Pattern Matrix with volume integration, pattern success tracking, dynamic time horizons, and improved distance metrics to deliver more accurate and adaptive predictions.
 
 Unlike static pattern recognition tools, PMatrix++ continuously learns from historical patterns and adapts its predictions based on their success rates, providing a sophisticated framework for identifying similar market conditions and forecasting potential price movements.
+
+![screenshot](enhanced_pattern_matrix_plus_plus_screenshot.png)
 
 ## Key Features
 
@@ -25,6 +27,18 @@ Prediction horizons automatically adjust based on current market volatility. Hig
 ### 🎯 Improved Distance Metrics
 
 Advanced correlation-based distance calculations capture pattern shape similarity more effectively than simple Euclidean distance. The system considers correlation, magnitude differences, and volatility patterns to identify truly similar market conditions.
+
+### 📈 Historical Prediction Tracking
+
+The indicator maintains a visual record of past predictions on the chart as semi-transparent boxes. This allows traders to evaluate prediction accuracy over time and assess the indicator's performance in different market conditions.
+
+### 🎨 Pattern Visualisation
+
+When a prediction is made, the most similar historical pattern is displayed as a series of boxes and directional lines. Pattern success rates and usage counts are shown in the display, providing immediate feedback on pattern reliability.
+
+### 🎚️ Regime Bands
+
+Dynamic support and resistance levels are calculated based on prediction bands with ATR multipliers. The bands include upper, middle, and lower levels with colour-coded fill areas to indicate bullish and bearish regimes.
 
 ## How It Works
 
@@ -57,6 +71,7 @@ The system dynamically adjusts based on:
 - **Market volatility**: Shorter horizons in volatile markets, longer in stable conditions
 - **Pattern confidence**: Higher confidence when multiple similar patterns agree
 - **Success rates**: Visual feedback through line transparency based on pattern reliability
+- **Historical tracking**: Past predictions remain visible as boxes for performance evaluation
 
 ## Parameters Explained
 
@@ -64,9 +79,9 @@ The system dynamically adjusts based on:
 
 Configure the core pattern recognition parameters including pattern length (number of bars), dictionary size (patterns stored), and prediction horizon. The smoothing lookback controls how much the prediction target is filtered.
 
-### 🔧 Enhancement Features
+### 📊 Historical Predictions Settings
 
-Toggle advanced features including volume integration, pattern success tracking, dynamic time horizons, and improved distance metrics. Each enhancement can be enabled independently to suit different trading styles.
+Configure the maximum number of historical predictions to display, their visual appearance including colour and fill options, and the height multiplier for prediction boxes relative to ATR.
 
 ### 🧠 kNN Controls
 
@@ -82,7 +97,11 @@ Configure volume normalisation periods and the weight of volume patterns in dist
 
 ### 🎨 Visual Enhancements
 
-Customise colours and enable pattern visualisation. The indicator displays the most similar historical pattern as boxes and lines, with transparency indicating confidence levels.
+Customise colours for positive and negative predictions. The indicator displays the most similar historical pattern as boxes and directional arrows, with pattern success rates and usage counts shown in the visualisation.
+
+### 📏 Additional Settings
+
+Configure the lookback period for regime band calculations, which determines the number of bars used to establish dynamic support and resistance levels.
 
 ## Use Cases
 
@@ -100,7 +119,11 @@ Volume integration reveals patterns invisible to price-only analysis, particular
 
 ### Risk Management
 
-Confidence levels and success rates provide quantitative measures of prediction reliability, helping size positions appropriately based on pattern quality.
+Confidence levels and success rates provide quantitative measures of prediction reliability, helping size positions appropriately based on pattern quality. Historical prediction tracking allows backtesting of indicator performance.
+
+### Pattern Analysis
+
+Visual pattern matching displays help identify recurring market structures and assess which patterns perform best in current market conditions.
 
 ## Customisation Tips
 
@@ -110,17 +133,15 @@ Confidence levels and success rates provide quantitative measures of prediction 
 
 **Pattern Quality**: Increase minimum pattern uses and enable success tracking to focus on historically reliable patterns.
 
-**Visual Clarity**: Adjust ATR multipliers and smoothing to balance sensitivity with stability based on timeframe and instrument characteristics.
+**Visual Clarity**: Adjust ATR multipliers and smoothing to balance sensitivity with stability based on timeframe and instrument characteristics. Configure historical prediction limits to avoid chart clutter whilst maintaining useful historical context.
 
 ## Technical Implementation
 
 The indicator employs several advanced techniques:
 - **Matrix operations** for efficient pattern storage and comparison
-- **Correlation calculations** for improved similarity matching  
+- **Correlation calculations** for improved similarity matching
 - **Exponential decay** for pattern success rate management
 - **Dynamic arrays** for efficient memory management
 - **Normalisation techniques** for cross-timeframe consistency
-
-## Final Thoughts
-
-PMatrix++ represents a sophisticated approach to pattern recognition that combines traditional technical analysis with machine learning principles. By incorporating volume analysis, success tracking, and adaptive horizons, it provides a comprehensive framework for identifying high-probability trading opportunities based on historical precedent rather than predictive speculation.
+- **Box rendering** for historical prediction and pattern visualisation
+- **Conditional execution** to optimise performance with bar state checks

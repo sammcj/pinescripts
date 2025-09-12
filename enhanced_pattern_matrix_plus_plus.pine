@@ -1,10 +1,10 @@
-// This work is licensed under a Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0) https://creativecommons.org/licenses/by-nc-sa/4.0/
-// © aibitcointrend
+// PMatrix++ for kNN Forecasting with Historical Predictions
 // Forked from https://www.tradingview.com/script/ayYqzK8u-AiTrend-Pattern-Matrix-for-kNN-Forecasting-AiBitcoinTrend/
 // Enhanced with Volume Integration, Pattern Success Tracking, Dynamic Time Horizon, Historical Prediction Tracking and Improved Distance Metric by smcleod
+// This work is licensed under a Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0) https://creativecommons.org/licenses/by-nc-sa/4.0/ © aibitcointrend , © smcleod
 
 //@version=6
-indicator("PMatrix++ for kNN Forecasting with Historical Predictions - Sam's Fork", shorttitle = "PMatrix++", overlay = true)
+indicator("PMatrix++ for kNN Forecasting with Historical Predictions", shorttitle = "PMatrix++", overlay = true)
 
 // === Parameters, variables, constants and definitions
 //@enum     Defines various dictionary input types
