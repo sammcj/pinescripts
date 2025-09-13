@@ -6,6 +6,12 @@ Unlike static pattern recognition tools, PMatrix++ continuously learns from hist
 
 ![screenshot](enhanced_pattern_matrix_plus_plus_screenshot.png)
 
+In the above screenshot you can see:
+1. Dashed green bars indicating the predictive candle movements and an average direction indicator.
+2. Purple boxes that show the previous predictions - these give you an idea of how accurate it is with your given settings as the price action plays out.
+
+I've found this to be a surprisingly accurate when used with a large enough dictionary size (historical price data) in the 30m, 1h, 4h timeframes. It should be noted that this does not take news events, sentiment or other social dynamics into account and should only be used as one indicator in your toolbox.
+
 ## Disclaimer
 
 This indicator is provided for educational purposes only and should not be considered financial advice. Trading involves significant risk, and it is possible to lose more than your initial investment. Always conduct your own research and consider consulting with a financial adviser before making trading decisions. The author is not responsible for any losses incurred through the use of this indicator or any related strategies.

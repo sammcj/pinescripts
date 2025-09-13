@@ -74,3 +74,7 @@ pine-script-docs.md
 
 - Remember functional, concise, technical documentation is good - hyped up marketing style or self congratulatory documentation is bad.
 - Always use British / Australian English spelling, no Americanisations.
+
+## IMPORTANT
+
+- You MUST update the relevant markdown document when adding or changing features in a pinescript.
