@@ -32,7 +32,7 @@ N   = input.int(20, "Pattern length", minval=4, step=1, tooltip = "How many bars
 ND  = input.int(50, "Dictionary size", minval=5, maxval=100, step=1, tooltip = "Number of patterns to store for matching (reduce for more performance, less accuracy)", group = 'General Settings')
 NY  = input.int(2, "Base Prediction horizon", minval=1, maxval=100, step=1, tooltip = "The base horizon (in bars) of the prediction. Will be adjusted if Dynamic Time Horizon is enabled", group = 'General Settings')
 ema_n = input.int(14, "Smoothing lookback", minval=2, step=1, tooltip = "How many bars of data to use to smooth prediction target", group = 'General Settings')
-prediction_offset = input.int(0, "Prediction Offset", minval=-4, maxval=4, step=1, tooltip = "Offset predictions by N bars. Negative values show predictions earlier, positive values show predictions later. Example: -2 on 30min chart shows predictions 1 hour earlier", group = 'General Settings')
+prediction_offset = input.int(-2, "Prediction Offset", minval=-10, maxval=10, step=1, tooltip = "Offset predictions by N bars. Negative values show predictions earlier, positive values show predictions later. Example: -2 on 30min chart shows predictions 1 hour earlier", group = 'General Settings')
 
 // === Enhancement Toggles
 enable_volume = input.bool(true, "Enable Volume Integration", tooltip = "Include volume patterns in the analysis", group = 'Enhancement Features')
