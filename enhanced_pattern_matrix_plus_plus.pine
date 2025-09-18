@@ -1,6 +1,6 @@
 // PMatrix++ for kNN Forecasting with Historical Predictions
 // Forked from https://www.tradingview.com/script/ayYqzK8u-AiTrend-Pattern-Matrix-for-kNN-Forecasting-AiBitcoinTrend/
-// Enhanced with Volume Integration, Pattern Success Tracking, Dynamic Time Horizon, Historical Prediction Tracking and Improved Distance Metrics by smcleod
+// Enhanced with Volume Integration, Pattern Success Tracking, Dynamic Time Horizon, Historical Prediction Tracking and Improved Distance Metric by smcleod
 // This work is licensed under a Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0) https://creativecommons.org/licenses/by-nc-sa/4.0/ © aibitcointrend , © smcleod
 
 //@version=6
@@ -32,6 +32,7 @@ N   = input.int(20, "Pattern length", minval=4, step=1, tooltip = "How many bars
 ND  = input.int(50, "Dictionary size", minval=5, maxval=100, step=1, tooltip = "Number of patterns to store for matching (reduce for more performance, less accuracy)", group = 'General Settings')
 NY  = input.int(2, "Base Prediction horizon", minval=1, maxval=100, step=1, tooltip = "The base horizon (in bars) of the prediction. Will be adjusted if Dynamic Time Horizon is enabled", group = 'General Settings')
 ema_n = input.int(14, "Smoothing lookback", minval=2, step=1, tooltip = "How many bars of data to use to smooth prediction target", group = 'General Settings')
+prediction_offset = input.int(0, "Prediction Offset", minval=-4, maxval=4, step=1, tooltip = "Offset predictions by N bars. Negative values show predictions earlier, positive values show predictions later. Example: -2 on 30min chart shows predictions 1 hour earlier", group = 'General Settings')
 
 // === Enhancement Toggles
 enable_volume = input.bool(true, "Enable Volume Integration", tooltip = "Include volume patterns in the analysis", group = 'Enhancement Features')
@@ -126,18 +127,21 @@ var line reg_lm = line(na)
 
 // === Functions
 
-// Function to store historical predictions as boxes
-store_historical_prediction(start_bar, end_bar, prediction_value, current_atr) =>
+// Function to store historical predictions as boxes (modified to include offset)
+store_historical_prediction(start_bar, end_bar, prediction_value, current_atr, offset) =>
     if enable_historical_predictions
         // Calculate box height based on ATR
         box_height = current_atr * historical_prediction_height_mult
 
         // Make box width 1/6 of the original span
         box_width = math.max(1, (end_bar - start_bar) / 6)
-        actual_end_bar = start_bar + int(box_width)
+
+        // Apply offset to both start and end positions
+        actual_start_bar = start_bar + offset
+        actual_end_bar = actual_start_bar + int(box_width)
 
         // Create a box for the historical prediction
-        pred_box = box.new(left=start_bar, top=prediction_value + box_height/2, right=actual_end_bar, bottom=prediction_value - box_height/2, border_color=historical_prediction_color, border_style=line.style_solid, border_width=1, bgcolor=historical_predictions_filled ? historical_prediction_color : na)
+        pred_box = box.new(left=actual_start_bar, top=prediction_value + box_height/2, right=actual_end_bar, bottom=prediction_value - box_height/2, border_color=historical_prediction_color, border_style=line.style_solid, border_width=1, bgcolor=historical_predictions_filled ? historical_prediction_color : na)
 
         // Add to array
         array.push(historical_prediction_boxes, pred_box)
@@ -437,7 +441,7 @@ if barstate.isconfirmed and bar_index > N_total and D.rows() >= 2  // Need at le
 
     // Store historical prediction from previous bar if we have one
     if not na(prev_Y_hat_line) and not na(prev_prediction_bar) and enable_historical_predictions
-        store_historical_prediction(prev_prediction_bar, bar_index + NY_dynamic, prev_Y_hat_line, atr_bands)
+        store_historical_prediction(prev_prediction_bar, bar_index + NY_dynamic, prev_Y_hat_line, atr_bands, prediction_offset)
 
     // Check and evaluate previous predictions
     if enable_success_tracking and pattern_predictions.size() > 0
@@ -497,7 +501,10 @@ if barstate.isconfirmed and bar_index > N_total and D.rows() >= 2  // Need at le
     Y_hat := avg
     conf := confidence
     nearest_neighbor := nearest
-    Y_hat_line := y_src + (y_src*(math.exp(avg)-1))
+
+    // Calculate offset Y_hat_line using offset bars ago
+    offset_src = math.abs(prediction_offset) <= bar_index ? y_src[math.abs(prediction_offset)] : y_src
+    Y_hat_line := offset_src + (offset_src*(math.exp(avg)-1))
 
     // Store for historical tracking
     prev_Y_hat_line := Y_hat_line
@@ -510,9 +517,12 @@ Y_hat_ema = ta.ema(nz(Y_hat, 0), prediction_filter_n)
 if not na(Y_hat)
     Y_hat_smooth := prediction_filter_n > 0 ? Y_hat_ema : Y_hat
 
-// Band calculation
-ref_high = Y_hat_line + atr_mult*atr_bands
-ref_low = Y_hat_line - atr_mult*atr_bands
+// Band calculation with offset
+ref_offset_high = math.abs(prediction_offset) <= bar_index ? y_src[math.abs(prediction_offset)] + (y_src[math.abs(prediction_offset)]*(math.exp(Y_hat_smooth)-1)) + atr_mult*atr_bands : Y_hat_line + atr_mult*atr_bands
+ref_offset_low = math.abs(prediction_offset) <= bar_index ? y_src[math.abs(prediction_offset)] + (y_src[math.abs(prediction_offset)]*(math.exp(Y_hat_smooth)-1)) - atr_mult*atr_bands : Y_hat_line - atr_mult*atr_bands
+
+ref_high = ref_offset_high
+ref_low = ref_offset_low
 
 hh = ta.highest(ref_high, lookback_n)
 ll = ta.lowest(ref_low, lookback_n)
@@ -543,7 +553,7 @@ if n_bars == 1
     l_min := na
     m_mid := na
 
-// Pattern visualisation
+// Pattern visualisation with offset
 if barstate.islast and not na(nearest_neighbor) and nearest_neighbor >= 0
     // Delete all previous pattern boxes
     if array.size(pattern_boxes) > 0
@@ -591,12 +601,16 @@ if barstate.islast and not na(nearest_neighbor) and nearest_neighbor >= 0
                     if usage_count > 0
                         pattern_info := " [" + str.tostring(math.round(success_rate * 100)) + "% success, " + str.tostring(usage_count) + " uses]"
 
-                // Plot top, bottom, and middle sloped lines
-                line.new(x1=bar_index, y1=highest_point, x2=bar_index + array.size(bar_highs) - 1, y2=highest_point, color=color.new(pos_col,0), style=line.style_solid, extend=extend.right, width = 1)
-                line.new(x1=bar_index, y1=(highest_point + lowest_point) / 2, x2=bar_index + array.size(bar_lows) - 1, y2=(highest_point + lowest_point) / 2, color=color.new(chart.fg_color,30), style=line.style_solid, extend=extend.right, width = 1)
-                line.new(x1=bar_index, y1=lowest_point, x2=bar_index + array.size(bar_lows) - 1, y2=lowest_point, color=color.new(neg_col,0), style=line.style_solid, extend=extend.right, width = 1)
+                // Apply offset to pattern visualisation positions
+                viz_start = bar_index + prediction_offset
+                viz_end = viz_start + array.size(bar_highs) - 1
 
-                // Calculate and plot the slope line
+                // Plot top, bottom, and middle sloped lines with offset
+                line.new(x1=viz_start, y1=highest_point, x2=viz_end, y2=highest_point, color=color.new(pos_col,0), style=line.style_solid, extend=extend.right, width = 1)
+                line.new(x1=viz_start, y1=(highest_point + lowest_point) / 2, x2=viz_end, y2=(highest_point + lowest_point) / 2, color=color.new(chart.fg_color,30), style=line.style_solid, extend=extend.right, width = 1)
+                line.new(x1=viz_start, y1=lowest_point, x2=viz_end, y2=lowest_point, color=color.new(neg_col,0), style=line.style_solid, extend=extend.right, width = 1)
+
+                // Calculate and plot the slope line with offset
                 float first_high = array.get(bar_highs, 0)
                 float first_low = array.get(bar_lows, 0)
                 float last_high = array.get(bar_highs, array.size(bar_highs) - 1)
@@ -604,21 +618,24 @@ if barstate.islast and not na(nearest_neighbor) and nearest_neighbor >= 0
                 box_color = last_low < first_low ? color.new(neg_col,0) : color.new(pos_col,0)
 
                 if last_low < first_low
-                    line.new(x1=bar_index, y1=highest_point, x2=bar_index + array.size(bar_highs) - 1, y2=lowest_point, color=box_color, style=line.style_arrow_right, width = 2)
+                    line.new(x1=viz_start, y1=highest_point, x2=viz_end, y2=lowest_point, color=box_color, style=line.style_arrow_right, width = 2)
                 else
-                    line.new(x1=bar_index, y1=first_low, x2=bar_index + array.size(bar_lows) - 1, y2=last_high, color=box_color, style=line.style_arrow_right, width = 2)
+                    line.new(x1=viz_start, y1=first_low, x2=viz_end, y2=last_high, color=box_color, style=line.style_arrow_right, width = 2)
 
+                // Draw pattern boxes with offset
                 for i = 1 to pattern_high.size()-1
                     float bar_high = (pattern_high.get(i)/pattern_high.get(0))*high
                     float bar_low = (pattern_low.get(i)/pattern_low.get(0))*low
 
-                    pattern_box = box.new(bar_index + (i-1), bar_high, bar_index + i, bar_low, border_style=line.style_dashed, bgcolor=na, border_color=box_color)
+                    box_left = viz_start + (i-1)
+                    box_right = viz_start + i
+                    pattern_box = box.new(box_left, bar_high, box_right, bar_low, border_style=line.style_dashed, bgcolor=na, border_color=box_color)
                     array.push(pattern_boxes, pattern_box)
 
-// === Plotting
-plot_l = plot(l_min, color = neg_col, style = plot.style_linebr, title="Min")
-plot_h = plot(h_max, color = pos_col, style = plot.style_linebr, title="Max")
-plot_m = plot(m_mid, color = bar_index % 3 == 0 ? chart.fg_color : na , style = plot.style_linebr, title="Mid")
+// === Plotting with offset
+plot_l = plot(l_min, color = neg_col, style = plot.style_linebr, title="Min", offset=prediction_offset)
+plot_h = plot(h_max, color = pos_col, style = plot.style_linebr, title="Max", offset=prediction_offset)
+plot_m = plot(m_mid, color = bar_index % 3 == 0 ? chart.fg_color : na , style = plot.style_linebr, title="Mid", offset=prediction_offset)
 
 fill(plot_m, plot_h, h_max, m_mid, color.new(pos_col, 90), na)
 fill(plot_m, plot_l, m_mid, l_min, na, color.new(neg_col, 90))
@@ -633,4 +650,5 @@ if enable_success_tracking and nearest_neighbor < pattern_success.size()
         transparency = int(80 - success_rate * 60)  // 20-80 range
         pred_color := Y_hat_smooth >= 0 ? color.new(pos_col, transparency) : color.new(neg_col, transparency)
 
-plot(Y_hat_line, title="Predicted value of the primary target", color=pred_color, linewidth=2)
+// Plot prediction line with offset
+plot(Y_hat_line, title="Predicted value of the primary target", color=pred_color, linewidth=2, offset=prediction_offset)
